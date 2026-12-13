@@ -51,7 +51,7 @@ async function boot(){
  me=session.user;
  const {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
  prof=data;
- if(error||!prof)return gate('Account not ready','Your profile could not be loaded. Try again in a moment.');
+ if(error||!prof)return gate('Account not ready','Your profile could not be loaded.<div class="mu" style="margin:8px 0">Details: '+esc(error?(error.code||'')+' '+error.message:'no profile row found for '+me.email+' (id '+me.id+')')+'</div>');
  if(prof.status!=='approved')return gate(prof.status==='pending'?'Waiting for approval':'Access not available',prof.status==='pending'?'Your account is created. The admin must approve it before you can enter.':'Your account is '+esc(prof.status)+'.');
  const r=await sb.from('app_data').select('data').eq('user_id',me.id).maybeSingle();
  S=Object.assign(DEF(),(r.data&&r.data.data)||{});
