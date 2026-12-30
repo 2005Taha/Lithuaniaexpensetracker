@@ -8,131 +8,221 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--tx:#eef1f5;--mu:#98a2b3;--ln:#2a303a;--ac:#2dd4bf;--ac2:#0f3b37;--rd:#f97066;--gn:#47cd89;--bt:#06201d;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;padding-bottom:84px}
-main{max-width:560px;margin:0 auto;padding:16px}
+main{max-width:600px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:4px 0 14px}h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600}
 .c{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
-.big{font-size:30px;font-weight:700}.mu{color:var(--mu);font-size:14px}
-.bar{height:10px;background:var(--ln);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac)}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .c{margin:0}
+.big{font-size:28px;font-weight:700}.mu{color:var(--mu);font-size:14px}
+.bar{height:9px;background:var(--ln);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.g .c{margin:0}
 .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln)}
 .r:first-of-type{border-top:0}
-input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx);margin-bottom:8px}
+input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx);margin-bottom:8px}
 button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:var(--bt);font-weight:600}
 button.x{background:transparent;color:var(--mu);padding:4px 8px;font-weight:400}
 button.s{background:var(--ac2);color:var(--ac)}
+button.m{padding:5px 10px;font-size:14px}
+summary{cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:12px 4px;font-size:13px}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:12px 2px;font-size:13px}
 nav button.on{color:var(--ac)}
-.pos{color:var(--gn)}.neg{color:var(--rd)}
+.pos{color:var(--gn)}.neg{color:var(--rd)}.row2{display:flex;gap:8px}
 </style></head>
 <body><main id="main"><div class="mu">Loading...</div></main>
 <nav id="nav" style="display:none"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SB_URL='https://milyoheldwdcbqttyijl.supabase.co',SB_KEY='sb_publishable_Zfuk7-pokFYRBpP_HC9REg_lJTq9sg8';
-const sb=supabase.createClient(SB_URL,SB_KEY);
-const DEF=()=>({goal:13000,entries:[],jobs:[],lang:{target:40,done:0,log:[]}});
-let S=DEF(),me=null,prof=null,tab='home',A=[],msg='',timer=null;
-const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://milyoheldwdcbqttyijl.supabase.co','sb_publishable_Zfuk7-pokFYRBpP_HC9REg_lJTq9sg8');
+const DEF=()=>({goal:13000,entries:[],jobs:[],lang:{target:40,done:0,log:[]},classes:[],att:{},tasks:[],plan:[],goals:[],budget:{},tuition:{total:2200,due:''},shifts:[],
+ lic:['Pass Regitra theory test','Pass Regitra practical test','Exchange licence before 5 Jun 2027','Confirm the Lithuanian licence keeps issue date 13 Dec 2025','Get LTSA permit for taxi or ride-hailing'].map(x=>({x,d:false}))});
+let S=DEF(),me=null,prof=null,tab='today',sub={school:'classes',money:'log',more:'goals',plan:'day'},A=[],msg='',timer=null,pd=null;
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim();
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>(n<0?'-':'')+'€'+Math.round(Math.abs(n)).toLocaleString('en');
-const today=()=>new Date().toISOString().slice(0,10);
-const days=d=>Math.ceil((new Date(d)-new Date())/864e5);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const addd=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const days=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const dow=s=>(new Date(s+'T00:00').getDay()+6)%7;
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],ST=['Not started','In progress','Submitted','Graded'];
+const CATS=['Wolt','Bolt','Rent','Food','Transport','Tuition','Study','Other'],SPEND=['Rent','Food','Transport','Tuition','Study','Other'];
+const uid=()=>Date.now()+Math.floor(Math.random()*999);
 const pct=(a,b)=>Math.max(0,Math.min(100,b>0?a/b*100:0));
+const r1=n=>Math.round(n*10)/10;
 const sum=(t,f)=>S.entries.filter(e=>e.t===t&&(!f||f(e))).reduce((s,e)=>s+e.a,0);
-
-function save(){clearTimeout(timer);timer=setTimeout(async()=>{
- const {error}=await sb.from('app_data').upsert({user_id:me.id,data:S,updated_at:new Date().toISOString()});
- if(error)console.error(error);},600);}
+const sv=()=>sum('in')-sum('out'),mo=()=>today().slice(0,7);
+const clsOn=d=>S.classes.filter(c=>c.w===dow(d)).sort((a,b)=>a.s.localeCompare(b.s));
+const done=t=>t.s==='Submitted'||t.s==='Graded';
+const prog=t=>done(t)?100:t.steps.length?Math.round(t.steps.filter(x=>x.d).length/t.steps.length*100):0;
+const late=t=>t.due&&!done(t)&&days(t.due)<0;
+const gcur=g=>g.src==='savings'?sv():g.src==='lessons'?S.lang.done:g.src==='apps'?S.jobs.length:g.cur;
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const pills=(k,a)=>`<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${a.map(x=>`<button class="m ${sub[k]===x[0]?'':'s'}" data-s="${k}:${x[0]}" style="white-space:nowrap">${x[1]}</button>`).join('')}</div>`;
+const opts=(a,sel)=>a.map(o=>`<option${o===sel?' selected':''}>${o}</option>`).join('');
+const attB=(c,d)=>{const k=c.id+'|'+d,a=S.att[k];return `<button class="m ${a==='y'?'':'s'}" data-act="at" data-k="${k}" data-v="y">Attended</button> <button class="m ${a==='n'?'':'s'}" data-act="at" data-k="${k}" data-v="n">Missed</button>`};
+function pace(g){const c=gcur(g);if(c>=g.target)return '<span class="pos">Goal reached</span>';if(!g.due)return '';const L=days(g.due);if(L<0)return '<span class="neg">Deadline passed</span>';
+ const tot=Math.max(1,(new Date(g.due)-new Date(g.st))/864e5),exp=g.target*Math.max(0,tot-L)/tot;
+ return `${L} days left. Need ${r1((g.target-c)/Math.max(1,L/7))} per week. `+(c>=exp?'<span class="pos">Ahead of pace</span>':'<span class="neg">Behind pace</span>');}
+function save(){clearTimeout(timer);timer=setTimeout(async()=>{const {error}=await sb.from('app_data').upsert({user_id:me.id,data:S,updated_at:new Date().toISOString()});if(error)console.error(error);},600);}
 
 async function boot(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session){me=null;return authView();}
- me=session.user;
- const {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
- prof=data;
- if(error||!prof)return gate('Account not ready','Your profile could not be loaded.<div class="mu" style="margin:8px 0">Details: '+esc(error?(error.code||'')+' '+error.message:'no profile row found for '+me.email+' (id '+me.id+')')+'</div>');
+ me=session.user;pd=today();
+ const {data,error}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=data;
+ if(error||!prof)return gate('Account not ready','Your profile could not be loaded.<div class="mu" style="margin:8px 0">Details: '+esc(error?(error.code||'')+' '+error.message:'no profile row for '+me.email)+'</div>');
  if(prof.status!=='approved')return gate(prof.status==='pending'?'Waiting for approval':'Access not available',prof.status==='pending'?'Your account is created. The admin must approve it before you can enter.':'Your account is '+esc(prof.status)+'.');
  const r=await sb.from('app_data').select('data').eq('user_id',me.id).maybeSingle();
  S=Object.assign(DEF(),(r.data&&r.data.data)||{});
- buildNav();render();
+ $('nav').innerHTML=[['today','Today'],['school','School'],['plan','Plan'],['money','Money'],['more','More']].map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
+ $('nav').style.display='flex';render();
  sb.rpc('touch');setInterval(()=>sb.rpc('touch'),60000);
 }
 function authView(){
  $('nav').style.display='none';
  $('main').innerHTML=`<h1>My Lithuania Tracker</h1><div class="c"><h2>Log in or sign up</h2>
  <input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
- <div style="display:flex;gap:8px"><button data-act="login">Log in</button><button class="s" data-act="signup">Sign up</button></div>
- <div class="mu" style="margin-top:10px">${esc(msg)}</div></div>
+ <div class="row2"><button data-act="login">Log in</button><button class="s" data-act="signup">Sign up</button></div><div class="mu" style="margin-top:10px">${esc(msg)}</div></div>
  <div class="mu">New accounts need admin approval before they can enter. We store only the data you enter. To delete your data, ask the admin.</div>`;
 }
-function gate(t,m){
- $('nav').style.display='none';
- $('main').innerHTML=`<h1>${t}</h1><div class="c">${m}<div style="margin-top:12px;display:flex;gap:8px"><button data-act="re">Check again</button><button class="s" data-act="out">Log out</button></div></div>`;
+function gate(t,m){$('nav').style.display='none';$('main').innerHTML=`<h1>${t}</h1><div class="c">${m}<div class="row2" style="margin-top:12px"><button data-act="re">Check again</button><button class="s" data-act="out">Log out</button></div></div>`;}
+
+const V={};
+V.today=()=>{
+ const d=today(),cs=clsOn(d),ts=S.tasks.filter(t=>!done(t)&&t.due&&days(t.due)<=3).sort((a,b)=>a.due.localeCompare(b.due));
+ const bl=S.plan.map((b,i)=>({...b,i})).filter(b=>b.d===d).sort((a,b)=>a.s.localeCompare(b.s));
+ const wk=S.jobs.filter(j=>days(j.d)>-7).length,sm=S.lang.log.filter(x=>x.d===d).reduce((s,x)=>s+x.m,0);
+ const l=days('2027-06-05'),t2=days('2027-12-13');
+ return `<h1>Today, ${DN[dow(d)]} ${d}</h1>
+ <div class="c"><h2>Classes today</h2>${cs.map(c=>`<div class="r"><div><b>${c.s}-${c.e}</b> ${esc(c.n)}<div class="mu">${esc(c.r)}</div></div><div>${attB(c,d)}</div></div>`).join('')||'<div class="mu">No classes today.</div>'}</div>
+ <div class="c"><h2>Due soon and overdue</h2>${ts.map(t=>`<div class="r"><div><b>${esc(t.t)}</b><div class="mu">${t.k} ${esc(t.c)} due ${t.due}</div></div><b class="${late(t)?'neg':''}">${late(t)?'OVERDUE':days(t.due)===0?'Today':days(t.due)+' days'}</b></div>`).join('')||'<div class="mu">Nothing due in the next 3 days.</div>'}</div>
+ <div class="c"><h2>My plan today</h2>${bl.map(b=>`<div class="r"><span style="${b.done?'text-decoration:line-through':''}"><b>${b.s}-${b.e}</b> ${esc(b.x)}</span><button class="m ${b.done?'':'s'}" data-act="pt" data-i="${b.i}">${b.done?'Done':'Tick'}</button></div>`).join('')||'<div class="mu">No plan blocks. Add some in Plan.</div>'}</div>
+ <div class="c"><h2>Saved toward goal</h2><div class="big ${sv()<0?'neg':''}">${eur(sv())} <span class="mu">of ${eur(S.goal)}</span></div>${bar(pct(sv(),S.goal))}</div>
+ <div class="g"><div class="c"><h2>Applications this week</h2><b>${wk}</b></div><div class="c"><h2>Study today</h2><b>${sm} min</b></div>
+ <div class="c"><h2>Licence exchange</h2><b>${l>0?l+' days':'now'}</b></div><div class="c"><h2>Licence 2 years</h2><b>${t2>0?t2+' days':'reached'}</b></div></div>
+ ${S.goals.length?`<div class="c"><h2>Goals</h2>${S.goals.map(g=>`<div class="mu" style="margin-top:6px"><b style="color:var(--tx)">${esc(g.n)}</b> ${r1(gcur(g))}/${g.target}</div>${bar(pct(gcur(g),g.target))}<div class="mu">${pace(g)}</div>`).join('')}</div>`:''}`;
+};
+V.school=()=>pills('school',[['classes','Classes'],['tasks','Assignments and exams']])+(sub.school==='classes'?classes():tasks());
+function classes(){
+ const rows=DN.map((n,w)=>[n,S.classes.map((c,i)=>({c,i})).filter(x=>x.c.w===w).sort((a,b)=>a.c.s.localeCompare(b.c.s))]).filter(x=>x[1].length).map(([n,l])=>`<h2>${n}</h2>`+l.map(({c,i})=>{
+  const y=Object.keys(S.att).filter(k=>k.startsWith(c.id+'|')&&S.att[k]==='y').length,m=Object.keys(S.att).filter(k=>k.startsWith(c.id+'|')&&S.att[k]==='n').length;
+  return `<div class="r"><div><b>${c.s}-${c.e}</b> ${esc(c.n)}<div class="mu">${esc(c.r)} Attendance ${y+m?Math.round(y/(y+m)*100)+'%':'no data'} (${y} attended, ${m} missed)</div></div><button class="x" data-act="dc" data-i="${i}">X</button></div>`}).join('')).join('');
+ return `<div class="c"><h2>Add class</h2><input id="cn" placeholder="Class name"><input id="cr" placeholder="Room or place"><select id="cw">${DN.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select>
+ <div class="row2"><input id="cs" type="time"><input id="ce" type="time"></div><button data-act="ac">Add class</button></div><div class="c">${rows||'<div class="mu">No classes yet.</div>'}</div>`;
 }
-function buildNav(){
- const t=[['home','Home'],['money','Money'],['jobs','Jobs'],['lang','Lithuanian']];
- if(prof.is_admin)t.push(['admin','Admin']);
- $('nav').innerHTML=t.map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');
- $('nav').style.display='flex';
+function tasks(){
+ const list=S.tasks.map((t,i)=>({t,i})).sort((a,b)=>(a.t.due||'9').localeCompare(b.t.due||'9')).map(({t,i})=>`<details class="c" data-id="${t.id}"><summary><b>${esc(t.t)}</b> <span class="mu">${t.k} ${esc(t.c)} ${t.due?'due '+t.due:''} ${t.s}</span> ${late(t)?'<b class="neg">OVERDUE</b>':''}${bar(prog(t))}</summary>
+ <select data-act="tst" data-i="${i}">${opts(ST,t.s)}</select>
+ ${t.steps.map((x,j)=>`<div class="r"><button class="m ${x.d?'':'s'}" data-act="tsd" data-i="${i}" data-j="${j}">${x.d?'Done':'To do'}</button><span style="flex:1;${x.d?'text-decoration:line-through':''}">${esc(x.x)}</span><button class="x" data-act="tsx" data-i="${i}" data-j="${j}">X</button></div>`).join('')}
+ <input id="ns${i}" placeholder="New step" style="margin-top:8px"><div class="row2"><button class="s" data-act="tsa" data-i="${i}">Add step</button><button class="x" data-act="dt" data-i="${i}">Delete task</button></div></details>`).join('');
+ return `<div class="c"><h2>Add assignment or exam</h2><input id="tt" placeholder="Title"><input id="tc" placeholder="Class"><div class="row2"><select id="tk"><option>Assignment</option><option>Exam</option></select><input id="td" type="date"></div><button data-act="atk">Add</button></div>${list||'<div class="mu">Nothing yet.</div>'}`;
 }
-function home(){
- const inc=sum('in'),out=sum('out'),sv=inc-out,mo=today().slice(0,7),inM=e=>e.d.startsWith(mo);
- const l=days('2027-06-05'),t=days('2027-12-13'),iv=S.jobs.filter(j=>j.s==='Interview'||j.s==='Offer').length;
- return `<h1>My Lithuania plan</h1>
- <div class="c"><h2>Saved toward goal</h2><div class="big ${sv<0?'neg':''}">${eur(sv)} <span class="mu">of ${eur(S.goal)}</span></div>
- <div class="bar"><i style="width:${pct(sv,S.goal)}%"></i></div><div class="mu">${Math.round(pct(sv,S.goal))}% there. Still needed: ${eur(Math.max(0,S.goal-sv))}</div></div>
- <div class="g"><div class="c"><h2>Earned</h2><b class="pos">${eur(inc)}</b><div class="mu">This month ${eur(sum('in',inM))}</div></div>
- <div class="c"><h2>Spent</h2><b class="neg">${eur(out)}</b><div class="mu">This month ${eur(sum('out',inM))}</div></div>
- <div class="c"><h2>Applications</h2><b>${S.jobs.length}</b><div class="mu">${iv} interview/offer</div></div>
- <div class="c"><h2>Lithuanian</h2><b>${S.lang.done}/${S.lang.target}</b><div class="mu">lessons done</div></div></div>
- <div class="c" style="margin-top:12px"><h2>Licence dates</h2>
- <div class="r"><span>Exchange licence by 5 Jun 2027</span><b>${l>0?l+' days':'now'}</b></div>
- <div class="r"><span>Licence 2 years old, 13 Dec 2027</span><b>${t>0?t+' days':'reached'}</b></div></div>
- <div class="c"><div class="mu" style="margin-bottom:8px">${esc(me.email)}</div><button class="s" data-act="out">Log out</button></div>`;
+V.plan=()=>{
+ let h=pills('plan',[['day','Day'],['week','Week']]);
+ const blk=d=>S.plan.map((b,i)=>({...b,i})).filter(b=>b.d===d);
+ if(sub.plan==='day'){
+  const all=[...clsOn(pd).map(c=>({s:c.s,e:c.e,x:'Class: '+c.n,cl:1})),...blk(pd)].sort((a,b)=>a.s.localeCompare(b.s));
+  return h+`<div class="c"><div class="row2"><button class="s" data-act="pn" data-n="-1">Prev</button><button class="s" data-act="pn" data-n="0">Today</button><button class="s" data-act="pn" data-n="1">Next</button></div>
+  <h2 style="margin-top:10px">${DN[dow(pd)]} ${pd}</h2>${all.map(b=>`<div class="r"><span style="${b.done?'text-decoration:line-through':''}"><b>${b.s}-${b.e}</b> ${esc(b.x)}</span>${b.cl?'':`<span><button class="m ${b.done?'':'s'}" data-act="pt" data-i="${b.i}">${b.done?'Done':'Tick'}</button><button class="x" data-act="pdl" data-i="${b.i}">X</button></span>`}</div>`).join('')||'<div class="mu">Empty day.</div>'}
+  <button class="s" data-act="pc" style="margin-top:8px">Copy plan blocks to next day</button></div>
+  <div class="c"><h2>Add time block</h2><div class="row2"><input id="ps" type="time"><input id="pe" type="time"></div><input id="px" placeholder="What (study, Wolt shift, gym...)"><button data-act="pb">Add block</button></div>`;
+ }
+ const m=addd(pd,-dow(pd));
+ return h+`<div class="row2" style="margin-bottom:12px"><button class="s" data-act="pn" data-n="-7">Prev week</button><button class="s" data-act="pn" data-n="7">Next week</button></div>`+[0,1,2,3,4,5,6].map(k=>{const d=addd(m,k);
+  const it=[...clsOn(d).map(c=>({s:c.s,t:c.n+' (class)'})),...blk(d).map(b=>({s:b.s,t:b.x})),...S.tasks.filter(t=>t.due===d&&!done(t)).map(t=>({s:'99',t:'Due: '+t.t}))].sort((a,b)=>a.s.localeCompare(b.s));
+  return `<div class="c" ${d===today()?'style="border-color:var(--ac)"':''}><h2>${DN[k]} ${d}</h2>${it.map(x=>`<div>${x.s==='99'?'':'<b>'+x.s+'</b> '}${esc(x.t)}</div>`).join('')||'<div class="mu">Free</div>'}</div>`}).join('');
+};
+V.money=()=>pills('money',[['log','Log'],['budget','Budget and tuition'],['work','Work log']])+({log:mLog,budget:mBud,work:mWork})[sub.money]();
+function mLog(){
+ const rows=S.entries.slice(0,40).map((e,i)=>`<div class="r"><div><b class="${e.t==='in'?'pos':'neg'}">${e.t==='in'?'+':'-'}${eur(e.a)}</b> <span class="mu">${esc(e.c||'')} ${esc(e.n||'')} ${esc(e.d)}</span></div><button class="x" data-act="dm" data-i="${i}">Delete</button></div>`).join('');
+ return `<div class="g"><div class="c"><h2>Earned</h2><b class="pos">${eur(sum('in'))}</b><div class="mu">Month ${eur(sum('in',e=>e.d.startsWith(mo())))}</div></div><div class="c"><h2>Spent</h2><b class="neg">${eur(sum('out'))}</b><div class="mu">Month ${eur(sum('out',e=>e.d.startsWith(mo())))}</div></div></div>
+ <div class="c"><h2>Add entry</h2><div class="row2"><select id="typ"><option value="in">Earned</option><option value="out">Spent</option></select><select id="cat">${opts(CATS)}</select></div>
+ <input id="amt" type="number" inputmode="decimal" placeholder="Amount in euros"><input id="note" placeholder="Note"><button data-act="am">Add</button></div><div class="c"><h2>History</h2>${rows||'<div class="mu">Nothing yet.</div>'}</div>`;
 }
-function money(){
- const rows=S.entries.slice(0,40).map((e,i)=>`<div class="r"><div><b class="${e.t==='in'?'pos':'neg'}">${e.t==='in'?'+':'-'}${eur(e.a)}</b> <span class="mu">${esc(e.n||'')} ${esc(e.d)}</span></div><button class="x" data-act="dm" data-i="${i}">Delete</button></div>`).join('');
- return `<h1>Money</h1><div class="c"><h2>Add entry</h2>
- <select id="typ"><option value="in">Earned</option><option value="out">Spent</option></select>
- <input id="amt" type="number" inputmode="decimal" placeholder="Amount in euros">
- <input id="note" placeholder="Note (Wolt, rent, food...)"><button data-act="am">Add</button></div>
- <div class="c"><h2>Savings goal (euros)</h2><input id="goal" type="number" inputmode="decimal" value="${S.goal}" data-act="goal"></div>
- <div class="c"><h2>History</h2>${rows||'<div class="mu">Nothing yet.</div>'}</div>`;
+function mBud(){
+ const T=S.tuition,paid=sum('out',e=>e.c==='Tuition'),L=T.due?days(T.due):null;
+ return `<div class="c"><h2>Savings goal (euros)</h2><input type="number" value="${S.goal}" data-act="goal"></div>
+ <div class="c"><h2>Tuition</h2><div class="row2"><input type="number" value="${T.total}" data-act="tui" placeholder="Total"><input type="date" value="${T.due}" data-act="tud"></div>
+ <b>${eur(paid)} paid of ${eur(T.total)}</b>${bar(pct(paid,T.total))}<div class="mu">Left ${eur(Math.max(0,T.total-paid))}${L!==null?', '+(L<0?'due date passed':L+' days left, about '+eur(Math.max(0,T.total-paid)/Math.max(1,L/30))+' a month'):''}. Log payments as Spent with category Tuition.</div></div>
+ <div class="c"><h2>Monthly budget (this month)</h2>${SPEND.map(k=>{const s=sum('out',e=>e.c===k&&e.d.startsWith(mo())),b=+S.budget[k]||0;return `<div class="r" style="display:block"><div class="row2" style="justify-content:space-between"><b>${k}</b><span class="${b&&s>b?'neg':'mu'}">${eur(s)} of ${b?eur(b):'no limit'}</span></div>${b?bar(pct(s,b)):''}<input type="number" inputmode="decimal" placeholder="Monthly limit" value="${b||''}" data-act="bud" data-c="${k}"></div>`}).join('')}</div>`;
 }
-function jobs(){
- const O=['Applied','Interview','Offer','Rejected'];
- const rows=S.jobs.map((j,i)=>`<div class="r"><div><b>${esc(j.c)}</b><div class="mu">${esc(j.r||'')} ${esc(j.d)}</div></div><div><select data-act="st" data-i="${i}" style="width:auto;margin:0">${O.map(o=>`<option${o===j.s?' selected':''}>${o}</option>`).join('')}</select><button class="x" data-act="dj" data-i="${i}">X</button></div></div>`).join('');
- return `<h1>Jobs</h1><div class="c"><h2>${S.jobs.length} applied</h2><input id="co" placeholder="Company"><input id="ro" placeholder="Role"><button data-act="aj">Add application</button></div>
- <div class="c">${rows||'<div class="mu">No applications yet.</div>'}</div>`;
+function mWork(){
+ const ps=['Wolt','Bolt'].map(p=>{const a=S.shifts.filter(s=>s.p===p),h=a.reduce((s,x)=>s+x.h,0),e=a.reduce((s,x)=>s+x.e,0);return `<div class="c"><h2>${p}</h2><b>${eur(e)}</b><div class="mu">${r1(h)} h, ${h?eur(e/h)+'/hour':'no data'}</div></div>`}).join('');
+ return `<div class="g">${ps}</div><div class="c" style="margin-top:12px"><h2>Log a shift (also adds to earnings)</h2><div class="row2"><select id="sp"><option>Wolt</option><option>Bolt</option></select><input id="sh" type="number" inputmode="decimal" placeholder="Hours"></div>
+ <input id="se" type="number" inputmode="decimal" placeholder="Earned in euros"><button data-act="as">Add shift</button></div>
+ <div class="c"><h2>Shifts</h2>${S.shifts.map((s,i)=>`<div class="r"><div><b>${s.p}</b> ${eur(s.e)} in ${s.h} h <span class="mu">${s.d}</span></div><button class="x" data-act="ds" data-i="${i}">X</button></div>`).join('')||'<div class="mu">No shifts yet.</div>'}</div>`;
 }
-function lang(){
+V.more=()=>pills('more',[['goals','Goals'],['jobs','Jobs'],['lang','Lithuanian'],['lic','Licence'],['acc','Account']].concat(prof.is_admin?[['admin','Admin']]:[]))+({goals:gView,jobs:jView,lang:lView,lic:licView,acc:accView,admin:adView})[sub.more]();
+function gView(){
+ return `<div class="c"><h2>New goal</h2><input id="gn" placeholder="Goal (save 13000, 30 applications...)"><div class="row2"><input id="gt" type="number" inputmode="decimal" placeholder="Target"><input id="gd" type="date"></div>
+ <select id="gs"><option value="manual">Update by hand</option><option value="savings">Auto: total saved</option><option value="lessons">Auto: Lithuanian lessons</option><option value="apps">Auto: job applications</option></select><button data-act="ag">Add goal</button></div>
+ ${S.goals.map((g,i)=>`<div class="c"><div class="r" style="border:0;padding:0"><b>${esc(g.n)}</b><button class="x" data-act="dg" data-i="${i}">X</button></div><div class="big">${r1(gcur(g))} <span class="mu">of ${g.target}</span></div>${bar(pct(gcur(g),g.target))}<div class="mu">${pace(g)}</div>
+ ${g.src==='manual'?`<input type="number" value="${g.cur}" data-act="gc" data-i="${i}" placeholder="Current value" style="margin-top:8px">`:''}</div>`).join('')}`;
+}
+function jView(){
+ return `<div class="c"><h2>${S.jobs.length} applied</h2><input id="co" placeholder="Company"><input id="ro" placeholder="Role"><button data-act="aj">Add application</button></div>
+ <div class="c">${S.jobs.map((j,i)=>`<div class="r"><div><b>${esc(j.c)}</b><div class="mu">${esc(j.r||'')} ${esc(j.d)}</div></div><div><select data-act="st" data-i="${i}" style="width:auto;margin:0">${opts(['Applied','Interview','Offer','Rejected'],j.s)}</select><button class="x" data-act="dj" data-i="${i}">X</button></div></div>`).join('')||'<div class="mu">No applications yet.</div>'}</div>`;
+}
+function lView(){
  const L=S.lang,mins=L.log.reduce((s,x)=>s+x.m,0),wk=L.log.filter(x=>days(x.d)>-7).reduce((s,x)=>s+x.m,0);
- return `<h1>Lithuanian</h1><div class="c"><h2>Lessons</h2><div class="big">${L.done} <span class="mu">of ${L.target}</span></div>
- <div class="bar"><i style="width:${pct(L.done,L.target)}%"></i></div>
- <div style="display:flex;gap:8px"><button data-act="l-">-1</button><button data-act="l+">+1 lesson done</button></div></div>
- <div class="c"><h2>Lesson target</h2><input id="tg" type="number" value="${L.target}" data-act="tg"></div>
+ return `<div class="c"><h2>Lithuanian classes and lessons</h2><div class="big">${L.done} <span class="mu">of ${L.target}</span></div>${bar(pct(L.done,L.target))}<div class="row2"><button data-act="l-">-1</button><button data-act="l+">+1 lesson done</button></div></div>
+ <div class="c"><h2>Lesson target</h2><input type="number" value="${L.target}" data-act="tg"></div>
  <div class="c"><h2>Study time: ${mins} min total, ${wk} this week</h2><input id="mn" type="number" inputmode="numeric" placeholder="Minutes studied today"><button data-act="lm">Log minutes</button></div>`;
 }
-function admin(){
+function licView(){
+ return `<div class="c"><h2>Key dates</h2><div class="r"><span>Exchange licence by 5 Jun 2027</span><b>${days('2027-06-05')} days</b></div><div class="r"><span>Licence 2 years old, 13 Dec 2027</span><b>${days('2027-12-13')} days</b></div></div>
+ <div class="c"><h2>Checklist</h2>${S.lic.map((x,i)=>`<div class="r"><button class="m ${x.d?'':'s'}" data-act="lt" data-i="${i}">${x.d?'Done':'To do'}</button><span style="flex:1;${x.d?'text-decoration:line-through':''}">${esc(x.x)}</span></div>`).join('')}</div>`;
+}
+function accView(){return `<div class="c"><div class="mu" style="margin-bottom:8px">${esc(me.email)}</div><button class="s" data-act="out">Log out</button></div>`;}
+function adView(){
  const n=Date.now(),seen=(u,ms)=>u.last_seen&&n-new Date(u.last_seen)<ms;
- const cnt=s=>A.filter(u=>u.status===s).length;
- const btn=(u,a,l,c)=>`<button class="${c||'s'}" data-act="${a}" data-id="${u.id}" style="padding:6px 10px;font-size:14px">${l}</button>`;
- const rows=A.map(u=>`<div class="r"><div><b>${esc(u.email)}</b>${u.is_admin?' (admin)':''}<div class="mu">${esc(u.status)}${seen(u,3e5)?' · online now':''}</div></div>
- <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${u.status!=='approved'?btn(u,'ap','Approve',''):''}${u.status==='pending'?btn(u,'rj','Reject'):''}${u.status==='approved'&&u.id!==me.id?btn(u,'bl','Block'):''}</div></div>`).join('');
- return `<h1>Admin</h1><div class="g"><div class="c"><h2>Total users</h2><b>${A.length}</b></div><div class="c"><h2>Pending</h2><b>${cnt('pending')}</b></div>
+ const btn=(u,a,l)=>`<button class="s m" data-act="${a}" data-id="${u.id}">${l}</button>`;
+ return `<div class="g"><div class="c"><h2>Total users</h2><b>${A.length}</b></div><div class="c"><h2>Pending</h2><b>${A.filter(u=>u.status==='pending').length}</b></div>
  <div class="c"><h2>Active now (5 min)</h2><b>${A.filter(u=>seen(u,3e5)).length}</b></div><div class="c"><h2>Active this week</h2><b>${A.filter(u=>seen(u,6048e5)).length}</b></div></div>
- <div class="c" style="margin-top:12px"><h2>Users</h2>${rows||'<div class="mu">No users yet.</div>'}<button class="s" data-act="rl" style="margin-top:8px">Refresh</button></div>`;
+ <div class="c"><h2>Users</h2>${A.map(u=>`<div class="r"><div><b>${esc(u.email)}</b>${u.is_admin?' (admin)':''}<div class="mu">${esc(u.status)}${seen(u,3e5)?' · online now':''}</div></div><div class="row2">${u.status!=='approved'?btn(u,'ap','Approve'):''}${u.status==='pending'?btn(u,'rj','Reject'):''}${u.status==='approved'&&u.id!==me.id?btn(u,'bl','Block'):''}</div></div>`).join('')}<button class="s" data-act="rl" style="margin-top:8px">Refresh</button></div>`;
 }
 async function loadAdmin(){const {data}=await sb.from('profiles').select('*').order('created_at',{ascending:false});A=data||[];render();}
 function render(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
- $('main').innerHTML={home,money,jobs,lang,admin}[tab]();
+ const op=[...document.querySelectorAll('details[open]')].map(x=>x.dataset.id),y=scrollY;
+ $('main').innerHTML=V[tab]();
+ document.querySelectorAll('details').forEach(x=>{if(op.includes(x.dataset.id))x.open=true});scrollTo(0,y);
 }
+const H={
+ am(){const x=parseFloat($('amt').value);if(!(x>0))return false;S.entries.unshift({id:uid(),t:$('typ').value,a:x,c:$('cat').value,n:v('note'),d:today()})},
+ dm(b){S.entries.splice(+b.dataset.i,1)},
+ ac(){if(!v('cn')||!$('cs').value||!$('ce').value)return false;S.classes.push({id:uid(),n:v('cn'),r:v('cr'),w:+$('cw').value,s:$('cs').value,e:$('ce').value})},
+ dc(b){S.classes.splice(+b.dataset.i,1)},
+ at(b){const k=b.dataset.k;if(S.att[k]===b.dataset.v)delete S.att[k];else S.att[k]=b.dataset.v},
+ atk(){if(!v('tt'))return false;S.tasks.push({id:uid(),t:v('tt'),c:v('tc'),due:$('td').value,k:$('tk').value,s:'Not started',steps:[]})},
+ dt(b){S.tasks.splice(+b.dataset.i,1)},
+ tsa(b){const i=+b.dataset.i,x=v('ns'+i);if(!x)return false;S.tasks[i].steps.push({x,d:false})},
+ tsd(b){const s=S.tasks[+b.dataset.i].steps[+b.dataset.j];s.d=!s.d},
+ tsx(b){S.tasks[+b.dataset.i].steps.splice(+b.dataset.j,1)},
+ pn(b){const n=+b.dataset.n;pd=n?addd(pd,n):today();return false},
+ pb(){if(!$('ps').value||!$('pe').value||!v('px'))return false;S.plan.push({id:uid(),d:pd,s:$('ps').value,e:$('pe').value,x:v('px'),done:false})},
+ pt(b){const p=S.plan[+b.dataset.i];p.done=!p.done},
+ pdl(b){S.plan.splice(+b.dataset.i,1)},
+ pc(){const n=addd(pd,1);S.plan.filter(b=>b.d===pd).forEach(b=>S.plan.push({...b,id:uid(),d:n,done:false}));pd=n},
+ as(){const h=parseFloat($('sh').value),e=parseFloat($('se').value);if(!(h>0)||!(e>=0))return false;const id=uid(),p=$('sp').value;S.shifts.unshift({id,p,h,e,d:today()});S.entries.unshift({id,t:'in',a:e,c:p,n:p+' shift',d:today()})},
+ ds(b){const s=S.shifts.splice(+b.dataset.i,1)[0];S.entries=S.entries.filter(e=>e.id!==s.id)},
+ ag(){const t=parseFloat($('gt').value);if(!v('gn')||!(t>0))return false;S.goals.push({id:uid(),n:v('gn'),target:t,due:$('gd').value,src:$('gs').value,cur:0,st:today()})},
+ dg(b){S.goals.splice(+b.dataset.i,1)},
+ aj(){if(!v('co'))return false;S.jobs.unshift({c:v('co'),r:v('ro'),s:'Applied',d:today()})},
+ dj(b){S.jobs.splice(+b.dataset.i,1)},
+ lt(b){const x=S.lic[+b.dataset.i];x.d=!x.d},
+ 'l+'(){S.lang.done++},'l-'(){S.lang.done=Math.max(0,S.lang.done-1)},
+ lm(){const m=parseInt($('mn').value);if(!(m>0))return false;S.lang.log.push({m,d:today()})}
+};
+const C={
+ goal(e){S.goal=parseFloat(e.value)||0},tui(e){S.tuition.total=parseFloat(e.value)||0},tud(e){S.tuition.due=e.value},
+ bud(e){S.budget[e.dataset.c]=parseFloat(e.value)||0},tst(e){S.tasks[+e.dataset.i].s=e.value},gc(e){S.goals[+e.dataset.i].cur=parseFloat(e.value)||0},
+ st(e){S.jobs[+e.dataset.i].s=e.value},tg(e){S.lang.target=parseInt(e.value)||1}
+};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.t){tab=b.dataset.t;if(tab==='admin')await loadAdmin();else render();scrollTo(0,0);return;}
- const a=b.dataset.act,i=+b.dataset.i;if(!a)return;
+ if(b.dataset.t){tab=b.dataset.t;render();scrollTo(0,0);return;}
+ if(b.dataset.s){const [k,x]=b.dataset.s.split(':');sub[k]=x;if(x==='admin')await loadAdmin();else render();return;}
+ const a=b.dataset.act;if(!a)return;
  if(a==='login'||a==='signup'){
   const email=$('em').value.trim(),password=$('pw').value;if(!email||password.length<6){msg='Enter an email and a password of 6+ characters.';return authView();}
   msg='Please wait...';authView();
@@ -143,25 +233,10 @@ document.addEventListener('click',async e=>{
  }
  if(a==='out'){await sb.auth.signOut();location.reload();return;}
  if(a==='re')return boot();
- if(['ap','rj','bl'].includes(a)){const st={ap:'approved',rj:'rejected',bl:'blocked'}[a];await sb.from('profiles').update({status:st}).eq('id',b.dataset.id);return loadAdmin();}
  if(a==='rl')return loadAdmin();
- if(a==='am'){const v=parseFloat($('amt').value);if(!(v>0))return;S.entries.unshift({t:$('typ').value,a:v,n:$('note').value.trim(),d:today()});}
- else if(a==='dm')S.entries.splice(i,1);
- else if(a==='aj'){const c=$('co').value.trim();if(!c)return;S.jobs.unshift({c,r:$('ro').value.trim(),s:'Applied',d:today()});}
- else if(a==='dj')S.jobs.splice(i,1);
- else if(a==='l+')S.lang.done++;
- else if(a==='l-')S.lang.done=Math.max(0,S.lang.done-1);
- else if(a==='lm'){const m=parseInt($('mn').value);if(!(m>0))return;S.lang.log.push({m,d:today()});}
- else return;
- save();render();
+ if(['ap','rj','bl'].includes(a)){await sb.from('profiles').update({status:{ap:'approved',rj:'rejected',bl:'blocked'}[a]}).eq('id',b.dataset.id);return loadAdmin();}
+ if(H[a]){if(H[a](b)===false){render();return;}save();render();}
 });
-document.addEventListener('change',e=>{
- const el=e.target,a=el.dataset.act;if(!a)return;
- if(a==='goal')S.goal=parseFloat(el.value)||0;
- else if(a==='tg')S.lang.target=parseInt(el.value)||1;
- else if(a==='st')S.jobs[+el.dataset.i].s=el.value;
- else return;
- save();render();
-});
+document.addEventListener('change',e=>{const el=e.target,a=el.dataset.act;if(!a||!C[a])return;C[a](el);save();render();});
 boot();
 </script></body></html>
